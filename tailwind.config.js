@@ -20,11 +20,17 @@ export default {
         'party-neon': '#7B2CBF', // Purple glow
         'party-accent': '#FF007F', // Pink accent
         'party-text': '#FFFFFF',
+
+        // Invitation Theme (Otoño / Romántico)
+        'invitation-bg': '#FDFBF7', // Crema / Pergamino
+        'invitation-text': '#4E342E', // Marrón oscuro
+        'invitation-gold': '#D7CCC8', // Ocre pálido
+        'invitation-brown': '#5D4037', // Chocolate
       },
       fontFamily: {
         'serif': ['"Playfair Display"', 'serif'],
         'sans': ['"Inter"', 'sans-serif'],
-        'party': ['"Outfit"', 'sans-serif'],
+        'party': ['"Space Grotesk"', 'sans-serif'],
       },
       animation: {
         'glow': 'glow 2s ease-in-out infinite alternate',

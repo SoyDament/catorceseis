@@ -1,76 +1,63 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { FaChurch, FaGlassCheers, FaMapMarkerAlt, FaTshirt } from 'react-icons/fa';
+
+const EventCard = ({ title, location, address, time, mapUrl, delay }) => (
+    <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.8, delay }}
+        className="bg-white p-8 rounded shadow-lg border-t-4 border-invitation-gold relative overflow-hidden group"
+    >
+        <div className="absolute top-0 right-0 w-24 h-24 bg-invitation-bg rounded-bl-full -mr-12 -mt-12 transition-all group-hover:bg-invitation-gold/20"></div>
+
+        <h3 className="font-serif text-2xl text-invitation-brown mb-2">{title}</h3>
+        <p className="text-invitation-brown font-serif italic text-lg mb-6 font-semibold">{time}</p>
+
+        <div className="space-y-4 mb-8">
+            <p className="font-bold text-gray-800">{location}</p>
+            <p className="text-gray-600 text-sm leading-relaxed max-w-[200px]">{address}</p>
+        </div>
+
+        <a
+            href={mapUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block px-6 py-2 border border-invitation-brown text-invitation-brown text-xs uppercase tracking-widest hover:bg-invitation-brown hover:text-white transition-colors"
+        >
+            Ver Mapa
+        </a>
+    </motion.div>
+);
 
 const EventDetails = () => {
     return (
-        <section className="py-20 px-6 bg-invitation-bg paper-texture relative">
-            <div className="max-w-2xl mx-auto space-y-12">
+        <section className="space-y-12">
+            <div className="text-center space-y-4">
+                <span className="text-invitation-gold uppercase tracking-[0.2em] text-xs">Itinerario</span>
+                <h2 className="font-serif text-4xl text-invitation-brown">Celebración</h2>
+                <p className="text-gray-500 max-w-md mx-auto italic">
+                    Los esperamos para compartir este momento único en nuestras vidas.
+                </p>
+            </div>
 
-                {/* Ceremony */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    className="bg-white/80 backdrop-blur-sm border border-invitation-gold/20 rounded-xl p-8 shadow-sm text-center"
-                >
-                    <div className="flex flex-col items-center gap-4 mb-6">
-                        <FaChurch className="text-4xl text-invitation-gold" />
-                        <h3 className="font-serif text-2xl tracking-[0.2em] text-invitation-text uppercase">Ceremonia</h3>
-                    </div>
-                    <h4 className="text-xl font-bold text-invitation-text mb-2">Parroquia Sagrado Corazón</h4>
-                    <p className="text-invitation-gold font-serif italic text-lg mb-4">20:00 hs</p>
-                    <p className="text-gray-500 text-sm mb-8 leading-relaxed max-w-xs mx-auto">
-                        Acompañanos en este momento sagrado donde uniremos nuestras vidas ante Dios.
-                    </p>
-                    <a
-                        href="https://maps.app.goo.gl/placeholder"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 border border-invitation-gold text-invitation-gold hover:bg-invitation-gold hover:text-white px-6 py-3 rounded-full transition-all text-xs font-bold tracking-widest uppercase"
-                    >
-                        <FaMapMarkerAlt /> Ver Mapa
-                    </a>
-                </motion.div>
-
-                {/* Party */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    className="bg-white/80 backdrop-blur-sm border border-invitation-gold/20 rounded-xl p-8 shadow-sm text-center"
-                >
-                    <div className="flex flex-col items-center gap-4 mb-6">
-                        <FaGlassCheers className="text-4xl text-invitation-gold" />
-                        <h3 className="font-serif text-2xl tracking-[0.2em] text-invitation-text uppercase">Fiesta</h3>
-                    </div>
-                    <h4 className="text-xl font-bold text-invitation-text mb-2">Salón Capilla San José</h4>
-                    <p className="text-invitation-gold font-serif italic text-lg mb-4">21:30 hs</p>
-                    <p className="text-gray-500 text-sm mb-8 leading-relaxed max-w-xs mx-auto">
-                        Después de la ceremonia, festejaremos juntos con cena y baile hasta el amanecer.
-                    </p>
-                    <a
-                        href="https://maps.app.goo.gl/placeholder"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 border border-invitation-gold text-invitation-gold hover:bg-invitation-gold hover:text-white px-6 py-3 rounded-full transition-all text-xs font-bold tracking-widest uppercase"
-                    >
-                        <FaMapMarkerAlt /> Ver Mapa
-                    </a>
-                </motion.div>
-
-                {/* Dress Code */}
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    whileInView={{ opacity: 1 }}
-                    viewport={{ once: true }}
-                    className="text-center py-8 border-t border-b border-invitation-gold/10"
-                >
-                    <FaTshirt className="text-2xl text-invitation-gold mx-auto mb-3" />
-                    <h3 className="font-serif text-sm tracking-[0.3em] text-invitation-text uppercase mb-2">Dress Code</h3>
-                    <p className="text-xl font-serif italic text-gray-600">Elegante Sport</p>
-                </motion.div>
-
+            <div className="grid md:grid-cols-2 gap-8">
+                <EventCard
+                    title="Ceremonia Religiosa"
+                    location="Parroquia Sagrado Corazón de Jesús y Ntra. Sra. del Rosario"
+                    address="El Jagüel, Buenos Aires"
+                    time="20:00 hs"
+                    mapUrl="https://maps.app.goo.gl/61iKsEyQC9mZ2avj9"
+                    delay={0.2}
+                />
+                <EventCard
+                    title="Fiesta"
+                    location="Salón de San José"
+                    address="El Jagüel, Buenos Aires"
+                    time="21:30 hs"
+                    mapUrl="https://maps.app.goo.gl/8RSfVdb1wvVxvRDs5"
+                    delay={0.4}
+                />
             </div>
         </section>
     );

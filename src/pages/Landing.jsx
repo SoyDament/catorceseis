@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { FaInstagram, FaWhatsapp, FaHeart } from 'react-icons/fa';
 import { MdBrush, MdPhotoCamera, MdBook, MdPrint } from 'react-icons/md';
+import LogoRedondo from '../assets/Logo_redondo.png';
 
 const Landing = () => {
     return (
@@ -11,9 +12,7 @@ const Landing = () => {
             <nav className="fixed top-0 left-0 right-0 z-50 bg-brand-beige/90 backdrop-blur-sm border-b border-brand-brown-medium/10">
                 <div className="flex items-center justify-between px-6 h-20 max-w-4xl mx-auto">
                     <div className="flex items-center gap-2">
-                        <div className="w-10 h-10 bg-brand-burgundy rounded-full flex items-center justify-center text-brand-beige font-serif font-bold text-sm border-2 border-brand-tan shadow-sm">
-                            14.6
-                        </div>
+                        <img src={LogoRedondo} alt="14,6 Logo" className="w-12 h-12 object-contain" />
                         <span className="font-serif text-xl font-bold tracking-tight text-brand-brown-dark">
                             14,6 <span className="text-brand-burgundy text-xs uppercase tracking-widest font-sans ml-1">Papelería</span>
                         </span>

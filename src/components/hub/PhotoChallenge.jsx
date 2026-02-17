@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
-import { FaCamera, FaCloudUploadAlt, FaCheck } from 'react-icons/fa';
 import { motion, AnimatePresence } from 'framer-motion';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../../firebase';
-import { v4 as uuidv4 } from 'uuid';
+import { usePhotos } from '../../hooks/usePhotos';
 
 const CHALLENGES = [
     "Selfie con los novios",
@@ -15,125 +12,121 @@ const CHALLENGES = [
 ];
 
 const PhotoChallenge = () => {
+    const { photos, uploading, uploadSuccess, uploadPhoto, isEventStarted } = usePhotos();
     const [currentChallenge, setCurrentChallenge] = useState(CHALLENGES[0]);
-    const [uploading, setUploading] = useState(false);
-    const [uploadSuccess, setUploadSuccess] = useState(false);
 
     const handleFileUpload = async (e) => {
         const file = e.target.files[0];
         if (!file) return;
 
-        setUploading(true);
-        setUploadSuccess(false);
+        const success = await uploadPhoto(file, currentChallenge);
 
-        try {
-            // 1. Upload to Cloudinary
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('upload_preset', import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || 'unsigned_preset');
-            formData.append('cloud_name', import.meta.env.VITE_CLOUDINARY_CLOUD_NAME);
-            formData.append('folder', 'wedding_gallery');
-            formData.append('public_id', `wedding_${uuidv4()}`);
-
-            // NOTE: Using unauthenticated upload for demo simplicty. 
-            // In production, you might want to use signed uploads.
-            const response = await fetch(
-                `https://api.cloudinary.com/v1_1/${import.meta.env.VITE_CLOUDINARY_CLOUD_NAME}/image/upload`,
-                {
-                    method: 'POST',
-                    body: formData,
-                }
-            );
-
-            if (!response.ok) throw new Error('Cloudinary upload failed');
-            const data = await response.json();
-
-            // 2. Save metadata to Firestore
-            const guestName = localStorage.getItem('guestName') || 'Anónimo';
-            await addDoc(collection(db, 'wedding_photos'), {
-                url: data.secure_url,
-                challenge: currentChallenge,
-                uploadedBy: guestName,
-                createdAt: serverTimestamp(),
-            });
-
-            setUploadSuccess(true);
-
-            // New Challenge after delay
+        if (success) {
+            // Change challenge after success animation
             setTimeout(() => {
-                setUploadSuccess(false);
                 const randomChallenge = CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)];
                 setCurrentChallenge(randomChallenge);
             }, 3000);
-
-        } catch (error) {
-            console.error("Upload failed", error);
-            alert("Error al subir la foto. Verifica tu conexión.");
-        } finally {
-            setUploading(false);
         }
     };
 
     return (
-        <div className="bg-gradient-to-br from-party-accent/20 to-party-neon/20 backdrop-blur-md rounded-2xl p-6 border border-party-neon/30 shadow-[0_0_20px_rgba(255,0,127,0.2)] mb-6">
-            <div className="flex items-center gap-3 mb-4">
-                <div className="p-3 bg-party-accent rounded-full text-white shadow-[0_0_15px_rgba(255,0,127,0.5)]">
-                    <FaCamera />
-                </div>
-                <h2 className="text-xl font-bold text-white font-party">Photo Challenge</h2>
-            </div>
+        <section className="px-6 py-4 space-y-8">
+            {/* Active Mission Card - Only visible if event started */}
+            <div className="glass-card rounded-2xl overflow-hidden border-party-neon/40 relative shadow-[0_0_30px_rgba(124,18,217,0.15)]">
+                {/* Abstract Background Pattern */}
+                <div className="absolute inset-0 opacity-20 pointer-events-none bg-[radial-gradient(circle_at_50%_50%,#7c12d9,transparent_70%)]"></div>
 
-            <div className="bg-black/40 rounded-xl p-4 mb-4 text-center border border-white/5">
-                <p className="text-zinc-400 text-xs uppercase tracking-widest mb-1">Misión Actual</p>
-                <p className="text-xl font-bold text-white font-party text-shadow-neon">{currentChallenge}</p>
-            </div>
+                <div className="p-6 relative z-10 text-center">
+                    <div className="inline-block bg-party-neon/20 p-3 rounded-full border border-party-neon/50 mb-4">
+                        <span className="material-symbols-outlined text-party-neon text-4xl">photo_camera</span>
+                    </div>
 
-            <AnimatePresence mode="wait">
-                {uploading ? (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="flex flex-col items-center justify-center py-4"
-                    >
-                        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-party-neon"></div>
-                        <p className="text-zinc-400 text-sm mt-2">Subiendo foto...</p>
-                    </motion.div>
-                ) : uploadSuccess ? (
-                    <motion.div
-                        initial={{ scale: 0.8, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.8, opacity: 0 }}
-                        className="text-center py-4 bg-green-500/20 rounded-xl border border-green-500/40"
-                    >
-                        <FaCheck className="mx-auto text-3xl text-green-400 mb-2" />
-                        <p className="text-white font-bold">¡Reto Completado!</p>
-                        <p className="text-green-300 text-sm">Próxima misión en breve...</p>
-                    </motion.div>
-                ) : (
-                    <motion.label
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-party-neon/50 rounded-xl cursor-pointer hover:bg-party-neon/10 transition-colors group"
-                    >
-                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                            <FaCloudUploadAlt className="w-10 h-10 text-zinc-400 group-hover:text-party-neon transition-colors mb-2" />
-                            <p className="mb-2 text-sm text-zinc-300">
-                                <span className="font-semibold text-party-neon">Toca para abrir cámara</span>
-                            </p>
-                            <p className="text-xs text-zinc-500">o selecciona de la galería</p>
+                    <h2 className="text-2xl font-bold text-white font-party mb-1">Cámara de la Fiesta</h2>
+                    <p className="text-gray-400 text-sm mb-6">Captura y comparte el momento.</p>
+
+                    <AnimatePresence mode="wait">
+                        {uploading ? (
+                            <button disabled className="w-full bg-gray-700 text-white font-bold py-4 px-6 rounded-xl flex items-center justify-center gap-2 cursor-wait opacity-80 mb-6">
+                                <span className="animate-spin material-symbols-outlined text-sm">progress_activity</span>
+                                Subiendo...
+                            </button>
+                        ) : uploadSuccess ? (
+                            <button disabled className="w-full bg-green-500/20 border border-green-500 text-green-400 font-bold py-4 px-6 rounded-xl flex items-center justify-center gap-2 mb-6">
+                                <span className="material-symbols-outlined">check</span>
+                                ¡Foto Compartida!
+                            </button>
+                        ) : (
+                            <label className="w-full bg-white text-black font-bold py-4 px-6 rounded-xl flex items-center justify-center gap-2 hover:bg-gray-100 transition-all active:scale-95 cursor-pointer shadow-[0_0_20px_rgba(255,255,255,0.3)] mb-6">
+                                <span className="material-symbols-outlined">add_a_photo</span>
+                                Subir Foto Ahora
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    capture="environment"
+                                    onChange={handleFileUpload}
+                                    className="hidden"
+                                />
+                            </label>
+                        )}
+                    </AnimatePresence>
+
+                    {/* Mission as 'Extra' Idea */}
+                    {!isEventStarted ? (
+                        <div className="bg-black/30 border border-white/5 rounded-xl p-3">
+                            <div className="flex items-center justify-center gap-2 text-gray-500 text-xs uppercase tracking-widest mb-1">
+                                <span className="material-symbols-outlined text-sm">lock_clock</span>
+                                Misiones Ocultas
+                            </div>
+                            <p className="text-party-neon font-bold text-sm">Se desbloquean el 16 MAYO 2026</p>
                         </div>
-                        <input
-                            type="file"
-                            className="hidden"
-                            accept="image/*"
-                            capture="environment"
-                            onChange={handleFileUpload}
-                        />
-                    </motion.label>
+                    ) : (
+                        <div className="bg-party-neon/10 border border-party-neon/20 rounded-xl p-4 animate-pulse-slow">
+                            <p className="text-xs text-party-neon uppercase tracking-wider font-bold mb-1">💡 Idea para tu foto</p>
+                            <p className="text-white text-lg font-bold leading-tight relative">
+                                "{currentChallenge}"
+                            </p>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Live Gallery Grid */}
+            <div>
+                <h3 className="text-white font-bold text-lg mb-4 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-party-neon">grid_view</span>
+                    Galería en Vivo
+                </h3>
+
+                {photos.length === 0 ? (
+                    <div className="text-center py-10 text-gray-600 border border-dashed border-gray-800 rounded-xl">
+                        <p>Aún no hay fotos subidas.</p>
+                    </div>
+                ) : (
+                    <div className="columns-2 md:columns-3 gap-3 space-y-3">
+                        {photos.map((photo) => (
+                            <motion.div
+                                key={photo.id}
+                                initial={{ opacity: 0, scale: 0.9 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                className="break-inside-avoid rounded-xl overflow-hidden relative group bg-black/20"
+                            >
+                                <img
+                                    src={photo.url}
+                                    alt={photo.challenge}
+                                    className="w-full h-auto object-cover"
+                                    loading="lazy"
+                                />
+                                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <p className="text-[10px] text-white truncate font-bold">{photo.uploadedBy}</p>
+                                    <p className="text-[9px] text-gray-300 truncate">{photo.challenge}</p>
+                                </div>
+                            </motion.div>
+                        ))}
+                    </div>
                 )}
-            </AnimatePresence>
-        </div>
+            </div>
+        </section>
     );
 };
 

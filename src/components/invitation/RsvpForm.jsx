@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useNavigate } from 'react-router-dom';
-import { FaCheck, FaExclamationCircle } from 'react-icons/fa';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const RsvpForm = () => {
     const navigate = useNavigate();
@@ -13,8 +12,8 @@ const RsvpForm = () => {
         dietaryRestrictions: '',
         message: ''
     });
-    const [status, setStatus] = useState('idle'); // idle, loading, success, error
-    const [errorMsg, setErrorMsg] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [submitted, setSubmitted] = useState(false);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -23,134 +22,138 @@ const RsvpForm = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!formData.fullName.trim()) {
-            setErrorMsg('Por favor ingresa tu nombre completo');
-            return;
-        }
-
-        setStatus('loading');
-        setErrorMsg('');
+        setSubmitting(true);
 
         try {
-            // 1. Save to Firestore
             await addDoc(collection(db, 'rsvps'), {
                 ...formData,
                 createdAt: serverTimestamp()
             });
 
-            // 2. Local Storage Logic
+            // Save name to localStorage for other parts of the app
             if (formData.attendance === 'yes') {
                 localStorage.setItem('guestName', formData.fullName);
-                // Optional: Save other details if needed
             }
 
-            setStatus('success');
+            setSubmitted(true);
         } catch (error) {
-            console.error("Error adding RSVP: ", error);
-            setStatus('error');
-            setErrorMsg('Hubo un error al enviar tu confirmación. Intenta nuevamente.');
+            console.error("Error submitting RSVP", error);
+            alert("Hubo un error al enviar el formulario. Intenta nuevamente.");
+        } finally {
+            setSubmitting(false);
         }
     };
 
     return (
-        <section id="rsvp" className="py-20 px-4 max-w-2xl mx-auto bg-invitation-bg">
-            <div className="text-center mb-10">
-                <h2 className="text-4xl font-serif text-invitation-gold mb-4">Confirmación de Asistencia</h2>
-                <p className="text-invitation-text/80 italic">Por favor confirma tu asistencia antes del 31 de Octubre</p>
-            </div>
+        <section className="bg-white/50 p-8 rounded shadow-lg border border-invitation-gold/20 backdrop-blur-sm">
+            <h2 className="font-serif text-3xl text-invitation-brown mb-6 text-center">Confirmación</h2>
 
             <AnimatePresence mode="wait">
-                {status === 'success' ? (
+                {submitted ? (
                     <motion.div
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        className="bg-white p-8 rounded-xl shadow-xl text-center border-t-4 border-invitation-gold"
+                        className="text-center space-y-6"
                     >
-                        <div className="text-5xl text-invitation-gold mb-4 flex justify-center">
-                            <FaCheck />
-                        </div>
-                        <h3 className="text-2xl font-serif mb-2">¡Gracias por confirmar!</h3>
-                        <p className="mb-6 text-gray-600">
-                            {formData.attendance === 'yes'
-                                ? 'Nos alegra mucho que nos acompañes en este día especial.'
-                                : 'Lamentamos que no puedas venir, pero te tendremos en nuestros corazones.'}
-                        </p>
-                        {formData.attendance === 'yes' && (
-                            <motion.button
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.95 }}
-                                onClick={() => navigate('/fiesta')}
-                                className="bg-invitation-text text-white px-6 py-3 rounded-full font-serif"
-                            >
-                                Ir a la Fiesta
-                            </motion.button>
+                        {formData.attendance === 'yes' ? (
+                            <>
+                                <div className="text-5xl mb-4">🎉</div>
+                                <h3 className="font-serif text-2xl text-invitation-brown">¡Qué alegría!</h3>
+                                <p className="text-gray-600">
+                                    Tu lugar está reservado. Ahora empieza la manija...
+                                </p>
+                                <button
+                                    onClick={() => navigate('/fiesta')}
+                                    className="inline-block w-full bg-invitation-brown text-white py-4 px-8 rounded uppercase tracking-widest font-bold text-xs hover:bg-invitation-gold transition-colors shadow-lg animate-pulse-slow"
+                                >
+                                    Ir a la Previa (Party Hub)
+                                </button>
+                                <p className="text-xs text-gray-500 mt-2">
+                                    Pedí música, subí fotos y mirá quién más viene.
+                                </p>
+                            </>
+                        ) : (
+                            <>
+                                <div className="text-5xl mb-4">😢</div>
+                                <h3 className="font-serif text-2xl text-invitation-brown">Te vamos a extrañar</h3>
+                                <p className="text-gray-600 italic">
+                                    Gracias por avisarnos. Nos vemos en la próxima.
+                                </p>
+                                <p className="text-xs text-gray-400 mt-8">
+                                    Mensaje enviado correctamente.
+                                </p>
+                            </>
                         )}
                     </motion.div>
                 ) : (
-                    <motion.form
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        onSubmit={handleSubmit}
-                        className="bg-white p-8 rounded-xl shadow-lg border border-invitation-gold/10"
-                    >
-                        {/* Full Name */}
-                        <div className="mb-6">
-                            <label className="block text-sm font-bold text-gray-700 mb-2 font-serif uppercase tracking-wider">
-                                Nombre Completo
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                        {/* Name Input */}
+                        <div>
+                            <label className="block text-invitation-brown text-xs uppercase tracking-widest mb-2 font-bold">
+                                Nombre y Apellido
                             </label>
                             <input
                                 type="text"
                                 name="fullName"
+                                required
                                 value={formData.fullName}
                                 onChange={handleChange}
-                                placeholder="Ej. Juan Pérez"
-                                className="w-full p-3 border-b-2 border-gray-200 focus:border-invitation-gold outline-none transition-colors bg-transparent"
-                                disabled={status === 'loading'}
+                                placeholder="Ej: Lionel Messi"
+                                className="w-full bg-invitation-bg border-b border-invitation-gold p-3 focus:outline-none focus:border-invitation-brown transition-colors placeholder-gray-400 font-serif"
                             />
                         </div>
 
-                        {/* Attendance */}
-                        <div className="mb-8">
-                            <label className="block text-sm font-bold text-gray-700 mb-3 font-serif uppercase tracking-wider">
-                                ¿Asistirás?
+                        {/* Attendance Toggle */}
+                        <div>
+                            <label className="block text-invitation-brown text-xs uppercase tracking-widest mb-3 font-bold">
+                                ¿Vas a venir?
                             </label>
-                            <div className="flex gap-6">
-                                <label className="flex items-center cursor-pointer">
+                            <div className="grid grid-cols-2 gap-4">
+                                <label className={`cursor-pointer border p-4 text-center transition-all rounded ${formData.attendance === 'yes'
+                                    ? 'bg-invitation-brown text-white border-transparent shadow-md'
+                                    : 'bg-transparent border-invitation-gold/50 text-gray-500 hover:border-invitation-brown'
+                                    }`}>
                                     <input
                                         type="radio"
                                         name="attendance"
                                         value="yes"
                                         checked={formData.attendance === 'yes'}
                                         onChange={handleChange}
-                                        className="accent-invitation-gold w-5 h-5 mr-2"
+                                        className="hidden"
                                     />
-                                    <span className="text-lg">¡Sí, confirmo!</span>
+                                    <span className="block text-2xl mb-1">👍</span>
+                                    <span className="text-xs uppercase tracking-widest font-bold">¡Obvio!</span>
                                 </label>
-                                <label className="flex items-center cursor-pointer">
+
+                                <label className={`cursor-pointer border p-4 text-center transition-all rounded ${formData.attendance === 'no'
+                                    ? 'bg-stone-500 text-white border-transparent shadow-md'
+                                    : 'bg-transparent border-invitation-gold/50 text-gray-500 hover:border-invitation-brown'
+                                    }`}>
                                     <input
                                         type="radio"
                                         name="attendance"
                                         value="no"
                                         checked={formData.attendance === 'no'}
                                         onChange={handleChange}
-                                        className="accent-gray-400 w-5 h-5 mr-2"
+                                        className="hidden"
                                     />
-                                    <span className="text-lg text-gray-500">No podré asistir</span>
+                                    <span className="block text-2xl mb-1">👎</span>
+                                    <span className="text-xs uppercase tracking-widest font-bold">No puedo</span>
                                 </label>
                             </div>
                         </div>
 
-                        {/* Dynamic Fields for YES */}
+                        {/* Yes-Only Fields */}
                         <AnimatePresence>
                             {formData.attendance === 'yes' && (
                                 <motion.div
-                                    initial={{ height: 0, opacity: 0 }}
-                                    animate={{ height: 'auto', opacity: 1 }}
-                                    exit={{ height: 0, opacity: 0 }}
-                                    className="overflow-hidden space-y-6 mb-6"
+                                    initial={{ opacity: 0, height: 0 }}
+                                    animate={{ opacity: 1, height: 'auto' }}
+                                    exit={{ opacity: 0, height: 0 }}
+                                    className="space-y-6 overflow-hidden"
                                 >
                                     <div>
-                                        <label className="block text-sm font-bold text-gray-700 mb-2 font-serif uppercase tracking-wider">
+                                        <label className="block text-invitation-brown text-xs uppercase tracking-widest mb-2 font-bold">
                                             Restricciones Alimentarias
                                         </label>
                                         <input
@@ -158,46 +161,48 @@ const RsvpForm = () => {
                                             name="dietaryRestrictions"
                                             value={formData.dietaryRestrictions}
                                             onChange={handleChange}
-                                            placeholder="Ej. Vegetariano, Celíaco, Alergias..."
-                                            className="w-full p-3 border-b-2 border-gray-200 focus:border-invitation-gold outline-none transition-colors bg-transparent"
+                                            placeholder="Ej: Celíaco, Vegano, Alérgico a..."
+                                            className="w-full bg-invitation-bg border-b border-invitation-gold p-3 focus:outline-none focus:border-invitation-brown transition-colors placeholder-gray-400 font-serif"
                                         />
                                     </div>
                                 </motion.div>
                             )}
                         </AnimatePresence>
 
-                        {/* Message */}
-                        <div className="mb-8">
-                            <label className="block text-sm font-bold text-gray-700 mb-2 font-serif uppercase tracking-wider">
-                                Mensaje para los novios
-                            </label>
-                            <textarea
-                                name="message"
-                                value={formData.message}
-                                onChange={handleChange}
-                                placeholder="¡Déjanos un mensaje con buena onda!"
-                                rows="3"
-                                className="w-full p-3 border-2 border-gray-100 rounded-lg focus:border-invitation-gold outline-none transition-colors"
-                            ></textarea>
-                        </div>
+                        {/* No-Only Fields (Message) */}
+                        <AnimatePresence>
+                            {formData.attendance === 'no' && (
+                                <motion.div
+                                    initial={{ opacity: 0, height: 0 }}
+                                    animate={{ opacity: 1, height: 'auto' }}
+                                    exit={{ opacity: 0, height: 0 }}
+                                    className="overflow-hidden"
+                                >
+                                    <div>
+                                        <label className="block text-invitation-brown text-xs uppercase tracking-widest mb-2 font-bold">
+                                            Mensaje para los novios
+                                        </label>
+                                        <textarea
+                                            name="message"
+                                            rows="3"
+                                            value={formData.message}
+                                            onChange={handleChange}
+                                            placeholder="Alguna dedicatoria..."
+                                            className="w-full bg-invitation-bg border-b border-invitation-gold p-3 focus:outline-none focus:border-invitation-brown transition-colors placeholder-gray-400 font-serif resize-none"
+                                        ></textarea>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
 
-                        {/* Error Message */}
-                        {errorMsg && (
-                            <div className="mb-4 text-red-500 flex items-center gap-2 bg-red-50 p-3 rounded">
-                                <FaExclamationCircle />
-                                <span>{errorMsg}</span>
-                            </div>
-                        )}
-
-                        {/* Submit Button */}
                         <button
                             type="submit"
-                            disabled={status === 'loading'}
-                            className="w-full bg-invitation-text text-white py-4 rounded-lg font-serif uppercase tracking-widest hover:bg-invitation-gold transition-all duration-300 disabled:opacity-70 disabled:cursor-not-allowed shadow-md hover:shadow-xl"
+                            disabled={submitting}
+                            className="w-full bg-invitation-brown text-white py-4 mt-4 rounded uppercase tracking-[0.2em] text-xs font-bold hover:bg-invitation-gold transition-all disabled:opacity-50 disabled:cursor-wait"
                         >
-                            {status === 'loading' ? 'Enviando...' : 'Enviar Confirmación'}
+                            {submitting ? 'Enviando...' : 'Confirmar Respuesta'}
                         </button>
-                    </motion.form>
+                    </form>
                 )}
             </AnimatePresence>
         </section>

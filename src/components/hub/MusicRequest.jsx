@@ -1,121 +1,124 @@
-import React, { useState, useEffect } from 'react';
-import { FaMusic, FaSearch, FaCheck } from 'react-icons/fa';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../../firebase';
+import React, { useState } from 'react';
+import { FaMusic, FaSearch, FaCheck, FaPaperPlane, FaSpinner } from 'react-icons/fa';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useMusic } from '../../hooks/useMusic';
 
-// Mock YouTube API response simulation
+// Mock YouTube API response simulation with REALISTIC data
 const searchYouTube = async (query) => {
     return new Promise((resolve) => {
         setTimeout(() => {
-            resolve([
-                { id: '1', title: `${query} (Official Video)`, artist: 'Unknown Artist' },
-                { id: '2', title: `${query} - Remix`, artist: 'DJ Wedding' },
-                { id: '3', title: `Best of ${query}`, artist: 'Compilation' },
-            ]);
+            // Simulate realistic search results based on query
+            const safeQuery = query.toLowerCase();
+            let results = [];
+
+            if (safeQuery.includes('bad bunny')) {
+                results = [
+                    { id: 'bb1', title: 'Tití Me Preguntó', artist: 'Bad Bunny' },
+                    { id: 'bb2', title: 'Me Porto Bonito', artist: 'Bad Bunny, Chencho Corleone' },
+                    { id: 'bb3', title: 'Ojitos Lindos', artist: 'Bad Bunny, Bomba Estéreo' }
+                ];
+            } else if (safeQuery.includes('queen')) {
+                results = [
+                    { id: 'q1', title: 'Bohemian Rhapsody', artist: 'Queen' },
+                    { id: 'q2', title: 'Don\'t Stop Me Now', artist: 'Queen' },
+                    { id: 'q3', title: 'Another One Bites the Dust', artist: 'Queen' }
+                ];
+            } else {
+                // Generic but realistic fallbacks if no specific match mock
+                results = [
+                    { id: '1', title: `${query} (Official Video)`, artist: 'Varios Artistas' },
+                    { id: '2', title: `${query} - Remix Fiesta`, artist: 'DJ Invitado' },
+                    { id: '3', title: 'Enganchados de Fiesta 2024', artist: 'Mix de Cumbia & Reggaetón' },
+                ];
+            }
+            resolve(results);
         }, 500);
     });
 };
 
+const GENRES = ["Cumbia Vieja", "Reggaetón Old School", "Techno Melódico", "Rock Nacional", "Pop 2000s", "Cuarteto"];
+
 const MusicRequest = () => {
-    const [query, setQuery] = useState('');
-    const [results, setResults] = useState([]);
-    const [isSearching, setIsSearching] = useState(false);
-    const [requestStatus, setRequestStatus] = useState(null); // 'success' | 'error' | null
+    const { query, setQuery, results, isSearching, requestStatus, requestSong } = useMusic();
 
-    // Debounce logic
-    useEffect(() => {
-        const timer = setTimeout(async () => {
-            if (query.trim().length > 2) {
-                setIsSearching(true);
-                const data = await searchYouTube(query);
-                setResults(data);
-                setIsSearching(false);
-            } else {
-                setResults([]);
-            }
-        }, 800);
-
-        return () => clearTimeout(timer);
-    }, [query]);
-
-    const handleRequest = async (songTitle) => {
-        try {
-            const guestName = localStorage.getItem('guestName') || 'Anónimo';
-            await addDoc(collection(db, 'music_requests'), {
-                songTitle,
-                requestedBy: guestName,
-                createdAt: serverTimestamp(),
-                status: 'pending' // pending, approved, played
-            });
-            setRequestStatus('success');
-            setTimeout(() => setRequestStatus(null), 3000);
-            setQuery('');
-            setResults([]);
-        } catch (error) {
-            console.error("Error requesting song:", error);
-            setRequestStatus('error');
-        }
+    const handleRequest = async (song) => {
+        await requestSong(song);
     };
 
     return (
-        <div className="bg-zinc-900/80 backdrop-blur-md rounded-2xl p-6 border border-white/10 shadow-lg mb-6">
-            <div className="flex items-center gap-3 mb-4">
-                <div className="p-3 bg-party-neon rounded-full text-white shadow-[0_0_15px_rgba(123,44,191,0.5)]">
-                    <FaMusic />
-                </div>
-                <h2 className="text-xl font-bold text-white font-party">Pide tu Música</h2>
-            </div>
+        <section className="px-6 py-2">
+            <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-white font-party">
+                <span className="material-symbols-outlined text-party-accent">music_note</span>
+                DJ Request
+            </h2>
 
-            <div className="relative">
+            <div className="relative group mb-4">
                 <input
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Busca canción o artista..."
-                    className="w-full bg-black/50 text-white rounded-xl py-3 pl-10 pr-4 border border-zinc-700 focus:border-party-accent outline-none placeholder-zinc-500 transition-all font-sans"
+                    placeholder="¿Qué tema explota la pista?"
+                    className="w-full bg-white text-black border border-gray-300 focus:border-party-neon focus:ring-2 focus:ring-party-neon/50 rounded-xl py-4 pl-12 pr-12 placeholder:text-gray-500 transition-all outline-none font-bold font-party"
                 />
-                <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-party-neon transition-colors" />
+                {query && (
+                    <button
+                        onClick={() => handleRequest({ title: query, artist: 'Desconocido', thumb: '' })}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 bg-party-neon/20 p-2 rounded-lg text-party-neon hover:bg-party-neon hover:text-white transition-all"
+                    >
+                        <FaPaperPlane />
+                    </button>
+                )}
             </div>
 
-            <div className="mt-4 space-y-2">
-                {isSearching && (
-                    <div className="text-center text-zinc-500 text-sm py-2">Buscando ritmos...</div>
-                )}
-
-                <AnimatePresence>
-                    {results.map((song) => (
-                        <motion.div
-                            key={song.id}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0 }}
-                            onClick={() => handleRequest(song.title)}
-                            className="flex items-center justify-between bg-zinc-800/50 p-3 rounded-lg hover:bg-zinc-700/50 cursor-pointer transition-colors border border-transparent hover:border-party-neon/30"
-                        >
-                            <div>
-                                <p className="text-white font-medium text-sm">{song.title}</p>
-                                <p className="text-xs text-zinc-400">{song.artist}</p>
-                            </div>
-                            <button className="text-party-neon text-xs font-bold uppercase tracking-wider px-2 py-1 bg-party-neon/10 rounded">
-                                Pedir
-                            </button>
-                        </motion.div>
-                    ))}
-                </AnimatePresence>
-
-                {requestStatus === 'success' && (
+            {/* Results Dropdown */}
+            <AnimatePresence>
+                {(results.length > 0 || isSearching) && (
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="flex items-center justify-center gap-2 bg-green-500/20 text-green-400 p-3 rounded-xl border border-green-500/30"
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        className="glass-card rounded-xl p-2 border-party-neon/30 overflow-hidden"
                     >
-                        <FaCheck />
-                        <span className="font-bold">¡Canción enviada al DJ!</span>
+                        {isSearching ? (
+                            <div className="text-center text-zinc-500 text-sm py-2 flex items-center justify-center gap-2">
+                                <FaSpinner className="animate-spin" /> Buscando ritmos...
+                            </div>
+                        ) : (
+                            results.map((song) => (
+                                <div
+                                    key={song.id}
+                                    onClick={() => handleRequest(song)}
+                                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-party-neon/20 cursor-pointer transition-colors border-b border-white/5 last:border-0"
+                                >
+                                    <img src={song.thumb} alt="thumb" className="w-12 h-9 object-cover rounded shadow-sm bg-gray-800" />
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-white font-medium text-sm truncate">{song.title}</p>
+                                        <p className="text-xs text-zinc-400 truncate">{song.artist}</p>
+                                    </div>
+                                    <FaCheck className="text-party-neon shrink-0" />
+                                </div>
+                            ))
+                        )}
                     </motion.div>
                 )}
-            </div>
-        </div>
+            </AnimatePresence>
+
+            {/* Success Notification */}
+            <AnimatePresence>
+                {requestStatus === 'success' && (
+                    <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed bottom-24 left-6 right-6 bg-party-accent text-white p-4 rounded-xl shadow-[0_0_20px_rgba(255,0,127,0.4)] flex items-center justify-center gap-3 z-50 font-bold"
+                    >
+                        <FaCheck className="text-xl" />
+                        ¡Tema pedido al DJ! 🎧
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </section>
     );
 };
 

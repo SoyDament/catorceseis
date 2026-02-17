@@ -1,204 +1,177 @@
-import React, { useState, useEffect } from 'react';
-import { collection, query, orderBy, getDocs, deleteDoc, doc, onSnapshot } from 'firebase/firestore';
-import { db } from '../firebase';
-import { FaTrash, FaCheck, FaTimes, FaMusic, FaCamera, FaUsers } from 'react-icons/fa';
+import React, { useState } from 'react';
+import { FaTrash, FaCheck, FaTimes, FaMusic, FaCamera, FaUsers, FaComment, FaUtensils } from 'react-icons/fa';
+import { useAdminData } from '../hooks/useAdminData';
 
 const AdminDashboard = () => {
     const [activeTab, setActiveTab] = useState('rsvps');
-    const [stats, setStats] = useState({ confirmados: 0, canciones: 0, fotos: 0 });
+    const { stats, rsvps, music, photos, messages, deleteItem } = useAdminData();
 
-    // Data State
-    const [rsvps, setRsvps] = useState([]);
-    const [music, setMusic] = useState([]);
-    const [photos, setPhotos] = useState([]);
+    // Helper Card Component for consistency
+    const Card = ({ children, onDelete }) => (
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 relative flex flex-col gap-2 hover:shadow-md transition-shadow">
+            <button
+                onClick={onDelete}
+                className="absolute top-3 right-3 text-gray-300 hover:text-red-500 transition-colors p-1"
+            >
+                <FaTrash size={14} />
+            </button>
+            {children}
+        </div>
+    );
 
-    // Fetch Data Real-time
-    useEffect(() => {
-        const unsubRsvp = onSnapshot(collection(db, 'rsvps'), (snap) => {
-            const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            setRsvps(data);
-            setStats(prev => ({ ...prev, confirmados: data.filter(r => r.attendance === 'yes').length }));
-        });
-
-        const unsubMusic = onSnapshot(collection(db, 'music_requests'), (snap) => {
-            const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            setMusic(data);
-            setStats(prev => ({ ...prev, canciones: data.length }));
-        });
-
-        const unsubPhotos = onSnapshot(collection(db, 'wedding_photos'), (snap) => {
-            const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            setPhotos(data);
-            setStats(prev => ({ ...prev, fotos: data.length }));
-        });
-
-        return () => {
-            unsubRsvp();
-            unsubMusic();
-            unsubPhotos();
-        };
-    }, []);
-
-    const handleDelete = async (collectionName, id) => {
-        if (window.confirm('¿Estás seguro de eliminar este registro?')) {
-            await deleteDoc(doc(db, collectionName, id));
-        }
-    };
+    const StatCard = ({ title, value, icon, color }) => (
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
+            <div>
+                <p className="text-gray-400 text-xs font-bold uppercase tracking-wider">{title}</p>
+                <p className="text-2xl font-bold text-gray-800">{value}</p>
+            </div>
+            <div className={`p-3 rounded-full ${color} bg-opacity-10 text-${color.split('-')[1]}-500`}>
+                {icon}
+            </div>
+        </div>
+    );
 
     return (
-        <div className="pb-20">
-            {/* Metrics Cards */}
-            <h2 className="text-2xl font-bold mb-6 text-gray-800">Panel de Control</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between">
-                    <div>
-                        <h3 className="text-gray-500 text-sm font-medium uppercase tracking-wider">Confirmados</h3>
-                        <p className="text-3xl font-bold mt-1">{stats.confirmados}</p>
-                    </div>
-                    <div className="p-3 bg-blue-100 text-blue-600 rounded-full">
-                        <FaUsers size={24} />
-                    </div>
-                </div>
-                <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between">
-                    <div>
-                        <h3 className="text-gray-500 text-sm font-medium uppercase tracking-wider">Fotos Subidas</h3>
-                        <p className="text-3xl font-bold mt-1">{stats.fotos}</p>
-                    </div>
-                    <div className="p-3 bg-pink-100 text-pink-600 rounded-full">
-                        <FaCamera size={24} />
-                    </div>
-                </div>
-                <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between">
-                    <div>
-                        <h3 className="text-gray-500 text-sm font-medium uppercase tracking-wider">Canciones</h3>
-                        <p className="text-3xl font-bold mt-1">{stats.canciones}</p>
-                    </div>
-                    <div className="p-3 bg-purple-100 text-purple-600 rounded-full">
-                        <FaMusic size={24} />
-                    </div>
-                </div>
+        <div className="pb-20 min-h-screen bg-gray-50 p-4 font-sans text-brand-brown-dark">
+            <header className="mb-6">
+                <h1 className="text-2xl font-bold text-gray-800">Panel de Control</h1>
+                <p className="text-sm text-gray-500">Gestión en tiempo real</p>
+            </header>
+
+            {/* Metrics */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                <StatCard title="Confirmados" value={stats.confirmados} icon={<FaUsers />} color="bg-blue-500" />
+                <StatCard title="Fotos" value={stats.fotos} icon={<FaCamera />} color="bg-pink-500" />
+                <StatCard title="Canciones" value={stats.canciones} icon={<FaMusic />} color="bg-purple-500" />
+                <StatCard title="Mensajes" value={stats.mensajes} icon={<FaComment />} color="bg-emerald-500" />
             </div>
 
-            {/* Tabs */}
-            <div className="flex gap-4 border-b border-gray-200 mb-6">
-                <button
-                    onClick={() => setActiveTab('rsvps')}
-                    className={`pb-2 px-4 font-medium transition-colors relative ${activeTab === 'rsvps' ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
-                >
-                    RSVPs
-                    {activeTab === 'rsvps' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600"></div>}
-                </button>
-                <button
-                    onClick={() => setActiveTab('music')}
-                    className={`pb-2 px-4 font-medium transition-colors relative ${activeTab === 'music' ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
-                >
-                    Música
-                    {activeTab === 'music' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600"></div>}
-                </button>
-                <button
-                    onClick={() => setActiveTab('photos')}
-                    className={`pb-2 px-4 font-medium transition-colors relative ${activeTab === 'photos' ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
-                >
-                    Galería
-                    {activeTab === 'photos' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600"></div>}
-                </button>
+            {/* Navigation Tabs (Scrollable on mobile) */}
+            <div className="flex gap-2 overflow-x-auto pb-2 mb-4 scrollbar-hide">
+                {[
+                    { id: 'rsvps', label: 'RSVPs', icon: <FaUsers /> },
+                    { id: 'music', label: 'Música', icon: <FaMusic /> },
+                    { id: 'photos', label: 'Galería', icon: <FaCamera /> },
+                    { id: 'messages', label: 'Mensajes', icon: <FaComment /> }
+                ].map(tab => (
+                    <button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all
+                            ${activeTab === tab.id
+                                ? 'bg-brand-burgundy text-white shadow-lg shadow-brand-burgundy/20'
+                                : 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-100'}`}
+                    >
+                        {tab.icon} {tab.label}
+                    </button>
+                ))}
             </div>
 
-            {/* Tables */}
-            <div className="bg-white rounded-lg shadow overflow-hidden">
+            {/* Content Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+
+                {/* RSVP TAB */}
                 {activeTab === 'rsvps' && (
-                    <table className="w-full text-left border-collapse">
-                        <thead className="bg-gray-50">
-                            <tr>
-                                <th className="p-4 text-sm font-semibold text-gray-600">Nombre</th>
-                                <th className="p-4 text-sm font-semibold text-gray-600">Asistencia</th>
-                                <th className="p-4 text-sm font-semibold text-gray-600">Restricciones</th>
-                                <th className="p-4 text-sm font-semibold text-gray-600">Mensaje</th>
-                                <th className="p-4 text-sm font-semibold text-gray-600 text-right">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100">
-                            {rsvps.map(rsvp => (
-                                <tr key={rsvp.id} className="hover:bg-gray-50">
-                                    <td className="p-4 text-gray-800 font-medium">{rsvp.fullName}</td>
-                                    <td className="p-4">
-                                        {rsvp.attendance === 'yes' ? (
-                                            <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold uppercase">Confirmado</span>
-                                        ) : (
-                                            <span className="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold uppercase">No asiste</span>
+                    <>
+                        {rsvps.map(rsvp => (
+                            <Card key={rsvp.id} onDelete={() => deleteItem('rsvps', rsvp.id)}>
+                                <div className="flex justify-between items-start pr-8">
+                                    <div>
+                                        <h3 className="font-bold text-gray-800">{rsvp.fullName}</h3>
+                                        <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] uppercase font-bold mt-1 ${rsvp.attendance === 'yes' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                                            {rsvp.attendance === 'yes' ? <FaCheck size={10} /> : <FaTimes size={10} />}
+                                            {rsvp.attendance === 'yes' ? 'Confirmado' : 'No Asiste'}
+                                        </div>
+                                    </div>
+                                </div>
+                                {(rsvp.dietaryRestrictions || rsvp.message) && (
+                                    <div className="bg-gray-50 p-2 rounded text-xs text-gray-600 space-y-1 mt-1">
+                                        {rsvp.dietaryRestrictions && (
+                                            <p className="flex items-center gap-1"><FaUtensils size={10} className="text-orange-400" /> {rsvp.dietaryRestrictions}</p>
                                         )}
-                                    </td>
-                                    <td className="p-4 text-gray-600 text-sm">{rsvp.dietaryRestrictions || '-'}</td>
-                                    <td className="p-4 text-gray-600 text-sm max-w-xs truncate">{rsvp.message || '-'}</td>
-                                    <td className="p-4 text-right">
-                                        <button onClick={() => handleDelete('rsvps', rsvp.id)} className="text-red-500 hover:text-red-700 p-2">
-                                            <FaTrash />
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                            {rsvps.length === 0 && (
-                                <tr>
-                                    <td colSpan="5" className="p-8 text-center text-gray-400">No hay confirmaciones aún.</td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                                        {rsvp.message && (
+                                            <p className="italic">"{rsvp.message}"</p>
+                                        )}
+                                    </div>
+                                )}
+                            </Card>
+                        ))}
+                    </>
                 )}
 
+                {/* MUSIC TAB */}
                 {activeTab === 'music' && (
-                    <table className="w-full text-left border-collapse">
-                        <thead className="bg-gray-50">
-                            <tr>
-                                <th className="p-4 text-sm font-semibold text-gray-600">Canción</th>
-                                <th className="p-4 text-sm font-semibold text-gray-600">Solicitado Por</th>
-                                <th className="p-4 text-sm font-semibold text-gray-600 text-right">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100">
-                            {music.map(song => (
-                                <tr key={song.id} className="hover:bg-gray-50">
-                                    <td className="p-4 text-gray-800 font-medium">{song.songTitle}</td>
-                                    <td className="p-4 text-gray-600">{song.requestedBy}</td>
-                                    <td className="p-4 text-right">
-                                        <button onClick={() => handleDelete('music_requests', song.id)} className="text-red-500 hover:text-red-700 p-2">
-                                            <FaTrash />
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                            {music.length === 0 && (
-                                <tr>
-                                    <td colSpan="3" className="p-8 text-center text-gray-400">No hay solicitudes de música.</td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                    <>
+                        {music.map(song => (
+                            <Card key={song.id} onDelete={() => deleteItem('music_requests', song.id)}>
+                                <div className="flex gap-3">
+                                    {song.thumbnail ? (
+                                        <img src={song.thumbnail} alt="thumb" className="w-16 h-16 object-cover rounded-lg bg-gray-200 shrink-0" />
+                                    ) : (
+                                        <div className="w-16 h-16 bg-gray-100 rounded-lg flex items-center justify-center text-gray-300">
+                                            <FaMusic />
+                                        </div>
+                                    )}
+                                    <div className="min-w-0 flex-1">
+                                        <h3 className="font-bold text-gray-800 text-sm truncate">{song.songTitle}</h3>
+                                        <p className="text-gray-500 text-xs truncate">{song.artist}</p>
+                                        <p className="text-[10px] text-brand-burgundy font-bold mt-2 bg-brand-burgundy/5 inline-block px-1.5 py-0.5 rounded">
+                                            Por: {song.requestedBy}
+                                        </p>
+                                    </div>
+                                </div>
+                            </Card>
+                        ))}
+                    </>
                 )}
 
+                {/* PHOTOS TAB */}
                 {activeTab === 'photos' && (
-                    <div className="p-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <>
                         {photos.map(photo => (
-                            <div key={photo.id} className="relative group rounded-lg overflow-hidden border border-gray-200">
-                                <img src={photo.url} alt="Wedding Challenge" className="w-full h-40 object-cover" />
-                                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-2">
-                                    <p className="text-white text-xs font-bold truncate">{photo.uploadedBy}</p>
-                                    <p className="text-gray-300 text-[10px] truncate">{photo.challenge}</p>
-                                    <button
-                                        onClick={() => handleDelete('wedding_photos', photo.id)}
-                                        className="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-full hover:bg-red-600"
-                                    >
-                                        <FaTrash size={12} />
-                                    </button>
+                            <div key={photo.id} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden relative group">
+                                <img src={photo.url} alt="Wedding" className="w-full h-48 object-cover" loading="lazy" />
+                                <button
+                                    onClick={() => deleteItem('wedding_photos', photo.id)}
+                                    className="absolute top-2 right-2 bg-white/90 text-red-500 p-2 rounded-full shadow-sm hover:bg-red-500 hover:text-white transition-all"
+                                >
+                                    <FaTrash size={12} />
+                                </button>
+                                <div className="p-3">
+                                    <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-0.5">{photo.challenge}</p>
+                                    <p className="text-xs text-brand-burgundy">Subido por {photo.uploadedBy}</p>
                                 </div>
                             </div>
                         ))}
-                        {photos.length === 0 && (
-                            <div className="col-span-full p-8 text-center text-gray-400">No hay fotos subidas.</div>
-                        )}
-                    </div>
+                    </>
+                )}
+
+                {/* MESSAGES TAB */}
+                {activeTab === 'messages' && (
+                    <>
+                        {messages.map(msg => (
+                            <Card key={msg.id} onDelete={() => deleteItem('live_messages', msg.id)}>
+                                <p className="text-gray-800 text-sm italic font-serif leading-relaxed mb-3">"{msg.text}"</p>
+                                <div className="flex items-center gap-2 mt-auto">
+                                    <div className="bg-blue-50 text-blue-600 px-2 py-0.5 rounded text-[10px] font-bold border border-blue-100">
+                                        De: {msg.sender}
+                                    </div>
+                                </div>
+                            </Card>
+                        ))}
+                    </>
                 )}
             </div>
+
+            {/* Empty States */}
+            {((activeTab === 'rsvps' && rsvps.length === 0) ||
+                (activeTab === 'music' && music.length === 0) ||
+                (activeTab === 'photos' && photos.length === 0) ||
+                (activeTab === 'messages' && messages.length === 0)) && (
+                    <div className="text-center py-20 text-gray-400">
+                        <p>No hay datos en esta sección aún.</p>
+                    </div>
+                )}
         </div>
     );
 };

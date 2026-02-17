@@ -1,108 +1,100 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, limit } from 'firebase/firestore';
-import { db } from '../../firebase';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaPaperPlane, FaCommentDots } from 'react-icons/fa';
+import { useMessages } from '../../hooks/useMessages';
 
 const Guestbook = () => {
-    const [messages, setMessages] = useState([]);
+    const { messages, sendMessage, sending } = useMessages();
     const [newMessage, setNewMessage] = useState('');
-    const [sending, setSending] = useState(false);
     const messagesEndRef = useRef(null);
 
-    useEffect(() => {
-        const q = query(
-            collection(db, 'live_messages'),
-            orderBy('createdAt', 'asc'),
-            limit(50)
-        );
-
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            const msgs = snapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }));
-            setMessages(msgs);
-            scrollToBottom();
-        });
-
-        return () => unsubscribe();
-    }, []);
-
     const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
+
+    useEffect(() => {
+        scrollToBottom();
+    }, [messages]);
 
     const handleSendMessage = async (e) => {
         e.preventDefault();
-        if (!newMessage.trim()) return;
-
-        setSending(true);
-        try {
-            const guestName = localStorage.getItem('guestName') || 'Anónimo';
-            await addDoc(collection(db, 'live_messages'), {
-                text: newMessage,
-                sender: guestName,
-                createdAt: serverTimestamp()
-            });
+        const success = await sendMessage(newMessage);
+        if (success) {
             setNewMessage('');
-        } catch (error) {
-            console.error("Error sending message:", error);
-        } finally {
-            setSending(false);
         }
     };
 
+    // Helper to get initials (not used in the provided new code, keeping for consistency if it was used elsewhere)
+    const getInitials = (name) => {
+        return name ? name.substring(0, 2).toUpperCase() : '??';
+    };
+
     return (
-        <div className="bg-zinc-900/80 backdrop-blur-md rounded-2xl border border-white/10 shadow-lg flex flex-col h-[400px]">
-            <div className="p-4 border-b border-white/10 flex items-center gap-3">
-                <div className="p-2 bg-blue-500 rounded-full text-white shadow-[0_0_15px_rgba(59,130,246,0.5)]">
-                    <FaCommentDots />
-                </div>
-                <h2 className="text-xl font-bold text-white font-party">Guestbook en Vivo</h2>
-            </div>
+        <section className="px-6 py-4 flex-1 flex flex-col min-h-[400px] md:h-[500px]">
+            <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-white font-party">
+                <span className="material-symbols-outlined text-party-neon">favorite</span>
+                Dedicatorias y Deseos
+            </h2>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
-                <AnimatePresence initial={false}>
-                    {messages.map((msg) => (
-                        <motion.div
-                            key={msg.id}
-                            initial={{ opacity: 0, scale: 0.8, x: -20 }}
-                            animate={{ opacity: 1, scale: 1, x: 0 }}
-                            className={`flex flex-col ${msg.sender === localStorage.getItem('guestName') ? 'items-end' : 'items-start'}`}
-                        >
-                            <div
-                                className={`max-w-[80%] p-3 rounded-2xl text-sm ${msg.sender === localStorage.getItem('guestName')
-                                    ? 'bg-party-neon text-white rounded-br-none'
-                                    : 'bg-zinc-800 text-zinc-200 rounded-bl-none'
-                                    }`}
-                            >
-                                <p className="font-bold text-xs opacity-70 mb-1">{msg.sender}</p>
-                                <p>{msg.text}</p>
+            <div className="flex-1 glass-card rounded-2xl overflow-hidden flex flex-col border-party-neon/20">
+                {/* Messages List */}
+                <div className="flex-1 overflow-y-auto p-4 space-y-6 custom-scrollbar">
+                    <AnimatePresence initial={false}>
+                        {messages.length === 0 && (
+                            <div className="text-center text-zinc-500 py-10 opacity-50">
+                                <FaCommentDots className="mx-auto text-3xl mb-2" />
+                                <p>Sé el primero en dejar un deseo...</p>
                             </div>
-                        </motion.div>
-                    ))}
-                </AnimatePresence>
-                <div ref={messagesEndRef} />
-            </div>
+                        )}
+                        {messages.map((msg) => {
+                            const isMe = msg.sender === (localStorage.getItem('guestName') || 'Anónimo');
+                            return (
+                                <motion.div
+                                    key={msg.id}
+                                    initial={{ opacity: 0, scale: 0.9, y: 5 }}
+                                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                                    className={`flex w-full mb-3 ${isMe ? 'justify-end' : 'justify-start'}`}
+                                >
+                                    <div className={`p-4 rounded-2xl max-w-[85%] text-sm shadow-sm backdrop-blur-sm
+                                        ${isMe
+                                            ? 'bg-party-neon/20 border border-party-neon/40 text-white rounded-br-none'
+                                            : 'bg-white/5 border border-white/10 text-gray-200 rounded-bl-none'
+                                        }`}
+                                    >
+                                        <p className="leading-relaxed">{msg.text}</p>
+                                    </div>
+                                </motion.div>
+                            );
+                        })}
+                    </AnimatePresence>
+                    <div ref={messagesEndRef} />
+                </div>
 
-            <form onSubmit={handleSendMessage} className="p-4 border-t border-white/10 flex gap-2">
-                <input
-                    type="text"
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    placeholder="Escribe un mensaje..."
-                    className="flex-1 bg-black/50 text-white rounded-full px-4 py-2 border border-zinc-700 focus:border-party-neon outline-none text-sm"
-                />
-                <button
-                    type="submit"
-                    disabled={sending || !newMessage.trim()}
-                    className="bg-party-neon text-white p-2 rounded-full hover:opacity-90 disabled:opacity-50 transition-opacity"
-                >
-                    <FaPaperPlane />
-                </button>
-            </form>
-        </div>
+                {/* Input Area */}
+                <form onSubmit={handleSendMessage} className="p-3 bg-black/40 border-t border-white/5 backdrop-blur-md">
+                    <div className="relative flex items-center gap-2">
+                        <input
+                            type="text"
+                            value={newMessage}
+                            onChange={(e) => setNewMessage(e.target.value)}
+                            placeholder="Escribe un deseo lindo para los novios..."
+                            className="w-full bg-card-dark text-white rounded-full pl-5 pr-12 py-3 border border-gray-700 focus:border-party-neon focus:ring-1 focus:ring-party-neon outline-none text-sm placeholder:text-gray-500 transition-all font-party"
+                        />
+                        <button
+                            type="submit"
+                            disabled={!newMessage.trim() || sending}
+                            className="absolute right-2 p-2 bg-party-neon text-white rounded-full hover:bg-party-neon/80 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-party-neon/20"
+                        >
+                            {sending ? (
+                                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                            ) : (
+                                <FaPaperPlane />
+                            )}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
     );
 };
 

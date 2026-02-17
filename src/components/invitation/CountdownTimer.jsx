@@ -36,7 +36,7 @@ const CountdownTimer = ({ targetDate = '2026-12-31T20:00:00' }) => {
 
         timerComponents.push(
             <div key={interval} className="flex flex-col items-center mx-2 sm:mx-4">
-                <span className="text-3xl sm:text-5xl font-serif text-invitation-gold font-light">
+                <span className="text-3xl sm:text-5xl font-serif text-invitation-brown font-light">
                     {timeLeft[interval] < 10 ? `0${timeLeft[interval]}` : timeLeft[interval]}
                 </span>
                 <span className="text-xs uppercase tracking-widest mt-2">{interval}</span>
