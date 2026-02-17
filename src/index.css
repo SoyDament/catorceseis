@@ -1,0 +1,22 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Outfit:wght@100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply antialiased;
+  }
+}
+
+@layer utilities {
+  .serif-heading {
+    font-family: 'Playfair Display', serif;
+  }
+
+  .paper-texture {
+    background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBm99Q-Q9gVVpJSUYRRVW70u8mOGRBnNIoJu0O187PMRTh4Jc65q0ecTiNrVS0q7Kw7dP5s8TIOsmjcMwzHSOg4cO_9N4GpfXPllqppoxw6-MG5SifehFPUTXNk2XOiIYsMd9nI9NxO00aa6i2RIDly_sIlZuv8s567Fpnju3Z_gckpFR0Az7P3RIcyPOhuk2HDNoPwIEtwLWDNwza9u1jv4cCYnPC9wiKBGtiNf_-hF4CtR4CjZ1luxbVxNavnTI-a2s--ikdorhk');
+    background-repeat: repeat;
+  }
+}
