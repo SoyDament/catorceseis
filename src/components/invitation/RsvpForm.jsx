@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, query, where, getDocs, updateDoc, doc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -14,17 +14,41 @@ const RsvpForm = () => {
     });
     const [submitting, setSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState(false);
+    const [error, setError] = useState('');
 
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
+        if (error) setError(''); // Clear error when user types
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSubmitting(true);
+        setError('');
 
         try {
+            // 1. Validate Guest against Whitelist
+            const whitelistRef = collection(db, 'guests_whitelist');
+            // Normalize search: lowercase? specific format? 
+            // For now, exact match as stored in DB.
+            const q = query(whitelistRef, where('fullName', '==', formData.fullName));
+            const querySnapshot = await getDocs(q);
+
+            if (querySnapshot.empty) {
+                setError("Ups, no estás en la lista. Hablá con Mariana o Damián para ver qué pasó.");
+                setSubmitting(false);
+                return;
+            }
+
+            // Guest found, proceed
+            const guestDoc = querySnapshot.docs[0];
+            await updateDoc(doc(db, 'guests_whitelist', guestDoc.id), {
+                status: formData.attendance === 'yes' ? 'confirmed' : 'declined',
+                updatedAt: serverTimestamp()
+            });
+
+            // 2. Create the RSVP record (historical/detailed data)
             await addDoc(collection(db, 'rsvps'), {
                 ...formData,
                 createdAt: serverTimestamp()
@@ -36,13 +60,16 @@ const RsvpForm = () => {
             }
 
             setSubmitted(true);
+            setSubmitting(false);
         } catch (error) {
             console.error("Error submitting RSVP", error);
-            alert("Hubo un error al enviar el formulario. Intenta nuevamente.");
-        } finally {
+            setError("Hubo un error de conexión. Intenta nuevamente.");
             setSubmitting(false);
         }
     };
+
+    // Extract first name for personalized message
+    const firstName = formData.fullName.trim().split(' ')[0];
 
     return (
         <section className="bg-white/50 p-8 rounded shadow-lg border border-invitation-gold/20 backdrop-blur-sm">
@@ -58,7 +85,9 @@ const RsvpForm = () => {
                         {formData.attendance === 'yes' ? (
                             <>
                                 <div className="text-5xl mb-4">🎉</div>
-                                <h3 className="font-serif text-2xl text-invitation-brown">¡Qué alegría!</h3>
+                                <h3 className="font-serif text-2xl text-invitation-brown">
+                                    ¡Qué alegría, {firstName}!
+                                </h3>
                                 <p className="text-gray-600">
                                     Tu lugar está reservado. Ahora empieza la manija...
                                 </p>
@@ -99,8 +128,17 @@ const RsvpForm = () => {
                                 value={formData.fullName}
                                 onChange={handleChange}
                                 placeholder="Ej: Lionel Messi"
-                                className="w-full bg-invitation-bg border-b border-invitation-gold p-3 focus:outline-none focus:border-invitation-brown transition-colors placeholder-gray-400 font-serif"
+                                className={`w-full bg-invitation-bg border-b p-3 focus:outline-none transition-colors placeholder-gray-400 font-serif ${error ? 'border-red-500' : 'border-invitation-gold focus:border-invitation-brown'}`}
                             />
+                            {error && (
+                                <motion.p
+                                    initial={{ opacity: 0, y: -10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    className="text-red-500 text-xs mt-2 font-bold"
+                                >
+                                    {error}
+                                </motion.p>
+                            )}
                         </div>
 
                         {/* Attendance Toggle */}
