@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-primary: #825e41;
+  --color-brand-dark: #800020;
+  --color-brand-accent: #dfc2aa;
+  --color-brand-cream: #e7ded1;
+  --color-brand-text: #5c3717;
+  --color-brand-surface: #fdf6f0;
+  --color-brand-border: #dfc2aa;
+}
+
+:root {
+  --sidebar-width: 240px;
+}
+
+body {
+  background-color: var(--color-brand-cream);
+  color: var(--color-brand-text);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-brand-cream);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-brand-accent);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-brand-primary);
+}
+
+.dark {
+  --color-brand-cream: #35200d;
+  --color-brand-surface: #261609;
+  --color-brand-text: #e7ded1;
+  --color-brand-border: #5c3717;
+  --color-brand-accent: #825e41;
+}
+
+/* Hide number input arrows */
+input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-outer-spin-button { 
+  -webkit-appearance: none; 
+  margin: 0; 
+}
+input[type=number] {
+  -moz-appearance: textfield;
+}
+@custom-variant dark (&:where(.dark, .dark *));
